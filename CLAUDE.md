@@ -12,8 +12,16 @@ Tokyo On Foot の企画のひとつ。チームで電車に乗り、トランプ
 | `docs/setup-owner.md` | Firebase 作成・Vercel 接続の手順（2026-10-19 実施済み。作り直すときの記録） |
 | `~/ai-projects/audits/2026-10-13-tokyo-metro-run/AUDIT.md` | 旧アプリの検収。同じ失敗をしないための参照 |
 
-## 現在地（2026-10-23）
+## 原則の文書（作業の前に読む）
 
+- 誰の何のための物か・やらないこと: @docs/PRODUCT.md
+- 見た目と言葉の原則: @docs/DESIGN.md
+- 守るもの: @docs/SECURITY.md
+- 変更を確かめるとき: `.claude/skills/verify/SKILL.md`
+
+## 現在地（2026-12-28）
+
+- 2026-12-28 原則の文書（`docs/PRODUCT.md`・`docs/DESIGN.md`・`docs/SECURITY.md`）と、確かめ方のスキルを足した。コードは変えていない
 - **2026-10-23 お題の入口と中身**：お題の文字を押す→どの到着に付けるかを選ぶ（`src/ui/play.js` pickArrival・`src/state.js` openArrivals）。到着直後の一覧と金ボタンは廃止。お題は 30 件で確定（`src/data/missions.js`・初期20件はそのまま＋m21〜m30）。基準は設計 §5。ルール（database.rules.json）は変更なし。実機2台テストは未実施のまま
 
 - **2026-10-20 SEO/Search Console**：`index.html` に canonical・og:url・og:image（`public/og.jpg`）・Twitter カード、`public/robots.txt`・`public/sitemap.xml` を追加（`6f21ff2`・本番反映済み）。Search Console（omata.yusuke1990）に `https://nori-olive-eta.vercel.app/` を登録・所有権確認済み・sitemap 送信済み。検証メタは index.html にあり、削除すると所有権が失効する
