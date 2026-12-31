@@ -154,3 +154,43 @@ test('部屋の直下に別の項目は作れない', async () => {
   await assertFails(set(ref(db('u1'), `rooms/${CODE}/admin`), true));
   await assertFails(set(ref(db('u1'), `rooms/${CODE}/photos/x`), 'data'));
 });
+
+// walks：山手線一周（tokyo-on-foot の yamanote.html）のライブ共有。1人が書き、リンクを知っている人が読む。
+const WID = 'abcdefghij0123456789';
+const walk = (uid, p = '0.tqvtdx.tqw1pz.WxdTxd.W') => ({ o: uid, p, u: serverTimestamp() });
+
+test('walks: 本人は作れて、書き換えられる', async () => {
+  await assertSucceeds(set(ref(db('u1'), `walks/${WID}`), walk('u1')));
+  await assertSucceeds(set(ref(db('u1'), `walks/${WID}`), walk('u1', '0.tqvtdx.tqw1pz.WxdTxdWxd.X')));
+});
+
+test('walks: ほかの人は書き換えられない・消せない', async () => {
+  await assertSucceeds(set(ref(db('u1'), `walks/${WID}`), walk('u1')));
+  await assertFails(set(ref(db('u2'), `walks/${WID}`), walk('u2')));
+  await assertFails(set(ref(db('u2'), `walks/${WID}`), walk('u1')));
+  await assertFails(remove(ref(db('u2'), `walks/${WID}`)));
+});
+
+test('walks: ログインしていない人は、リンクの記録を読めるが、書けない・一覧は読めない', async () => {
+  await assertSucceeds(set(ref(db('u1'), `walks/${WID}`), walk('u1')));
+  await assertSucceeds(get(ref(anon(), `walks/${WID}`)));
+  await assertFails(set(ref(anon(), `walks/${WID}`), { o: 'x', p: '0.a.b..X', u: serverTimestamp() }));
+  await assertFails(get(ref(anon(), 'walks')));
+  await assertFails(get(ref(db('u2'), 'walks')));
+});
+
+test('walks: 形の違うものは書けない', async () => {
+  await assertFails(set(ref(db('u1'), 'walks/short'), walk('u1')));
+  await assertFails(set(ref(db('u1'), `walks/${WID}`), { ...walk('u1'), name: 'x' }));
+  await assertFails(set(ref(db('u1'), `walks/${WID}`), walk('u1', '<script>')));
+  await assertFails(set(ref(db('u1'), `walks/${WID}`), walk('u1', 'a'.repeat(401))));
+  await assertFails(set(ref(db('u1'), `walks/${WID}`), { o: 'u1', p: '0.a.b..X', u: 1 }));
+  await assertFails(set(ref(db('u1'), `walks/${WID}`), { o: 'u1', p: '0.a.b..X' }));
+});
+
+test('walks: 30日たつと読めない', async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await set(ref(ctx.database(), `walks/${WID}`), { o: 'u1', p: '0.a.b..X', u: Date.now() - 31 * DAY });
+  });
+  await assertFails(get(ref(anon(), `walks/${WID}`)));
+});

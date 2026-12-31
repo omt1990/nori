@@ -85,6 +85,25 @@
           ".write": false
         }
       }
+    },
+    "walks": {
+      "$id": {
+        ".read": "$id.matches(/^[a-z0-9]{20}$/) && (!data.exists() || now < data.child('u').val() + 2592000000)",
+        ".write": "auth != null && $id.matches(/^[a-z0-9]{20}$/) && (!data.exists() || data.child('o').val() == auth.uid)",
+        ".validate": "newData.hasChildren(['o', 'p', 'u'])",
+        "o": {
+          ".validate": "newData.val() == auth.uid"
+        },
+        "p": {
+          ".validate": "newData.isString() && newData.val().length <= 400 && newData.val().matches(/^[0-9a-zA-Z.]+$/)"
+        },
+        "u": {
+          ".validate": "newData.val() == now"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }

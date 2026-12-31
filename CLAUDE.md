@@ -22,6 +22,8 @@ Tokyo On Foot の企画のひとつ。チームで電車に乗り、トランプ
 ## 現在地（2026-12-28）
 
 - 2026-12-28 原則の文書（`docs/PRODUCT.md`・`docs/DESIGN.md`・`docs/SECURITY.md`）と、確かめ方のスキルを足した。コードは変えていない
+- **2026-12-31 ルールに `walks` を足した**：山手線一周（tokyo-on-foot リポジトリの `yamanote.html`）のライブ共有が、このプロジェクトのデータベースを使う。`walks/ID` に { o:書いた人, p:記録の短い文字, u:時刻 }。読むのは ID を知っている人（一覧は読めない・30日で読めなくなる）、書くのは作った本人だけ。`rooms` のルールは変えていない。ルールのテストは16件（`npm run test:rules`）。本番への反映は `firebase deploy --only database`（オーナーの確認のあと）
+
 - **2026-10-23 お題の入口と中身**：お題の文字を押す→どの到着に付けるかを選ぶ（`src/ui/play.js` pickArrival・`src/state.js` openArrivals）。到着直後の一覧と金ボタンは廃止。お題は 30 件で確定（`src/data/missions.js`・初期20件はそのまま＋m21〜m30）。基準は設計 §5。ルール（database.rules.json）は変更なし。実機2台テストは未実施のまま
 
 - **2026-10-20 SEO/Search Console**：`index.html` に canonical・og:url・og:image（`public/og.jpg`）・Twitter カード、`public/robots.txt`・`public/sitemap.xml` を追加（`6f21ff2`・本番反映済み）。Search Console（omata.yusuke1990）に `https://nori-olive-eta.vercel.app/` を登録・所有権確認済み・sitemap 送信済み。検証メタは index.html にあり、削除すると所有権が失効する
