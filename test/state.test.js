@@ -252,3 +252,11 @@ test('お題の盤 3×3 は真ん中が ★（お題は8件）', () => {
   assert.equal(east.score.total, 2 * 6);
   assert.equal(s.teams['西'].score.missionBingo, 0);
 });
+
+test('順位：同じ点は同じ順位', async () => {
+  const { placeOf } = await import('../src/state.js');
+  const r = [4, 1, 1, 0].map((total, i) => ({ name: `t${i}`, score: { total } }));
+  assert.deepEqual(r.map((t) => placeOf(r, t)), ['優勝', '2位', '2位', '4位']);
+  const tie = [3, 3].map((total) => ({ score: { total } }));
+  assert.deepEqual(tie.map((t) => placeOf(tie, t)), ['優勝', '優勝']);
+});

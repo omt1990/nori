@@ -184,6 +184,9 @@ button.team-card.sel { box-shadow: none; transform: translateY(4px); }
 .pcard.empty { background: var(--soft); border-style: dashed; box-shadow: none; }
 .rank { font-family: var(--disp); font-weight: 900; font-size: 40px; line-height: 1; }
 .rank.joker { font-size: 20px; }
+.steps.two { text-align: center; font-size: 12px; border-radius: 12px; padding: 2px 5px 3px; }
+.head h2 { flex: none; white-space: nowrap; }
+.head .pill { min-width: 0; padding-inline: 10px; }
 .steps { white-space: nowrap; font-family: var(--disp); font-weight: 900; font-size: 13px; line-height: 1.2; background: var(--theme); border: 2px solid var(--ink); border-radius: 100px; padding: 1px 10px 2px; }
 .draw-btns { display: flex; flex-direction: column; gap: 12px; }
 
@@ -290,6 +293,7 @@ button.cell.on { box-shadow: none; transform: translateY(3px); }
   background: var(--paper); border: 3px solid var(--ink); border-bottom: 0; border-radius: 20px 20px 0 0;
   padding: 16px 16px calc(28px + env(safe-area-inset-bottom, 0px));
 }
+.sheet-body { display: flex; flex-direction: column; gap: 16px; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .sheet h2 { font-family: var(--disp); font-weight: 900; font-size: 20px; line-height: 1.3; }
 .x { flex: none; width: 44px; height: 44px; font-family: var(--disp); font-weight: 900; font-size: 20px; line-height: 1; background: var(--paper); border: var(--line); border-radius: 50%; }
