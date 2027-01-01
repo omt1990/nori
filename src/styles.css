@@ -1,14 +1,18 @@
 /* 駅ビンゴバトル：Tokyo On Foot の決まり（太い線・右下の影・点の地・水色）。画面の文字は 数値・ラベル・操作 だけ */
 :root {
   --ink: #161616;
-  --bg: #fffbf2;
+  --bg: #4cc3ff;
   --paper: #ffffff;
-  --theme: #bfe4ff;
-  --soft: #e5f4ff;
-  --sub: #5b5b5b;
-  --dot: #cfcfcf;
+  --theme: #ffd83d;
+  --soft: #fff6c9;
+  --sub: #3a3a3a;
+  --dot: rgba(255, 255, 255, 0.55);
   --err: #ffe3ec;
-  --mark: #ffefa6;
+  --mark: #ff9f43;
+  --red: #ff6b5e;
+  --green: #6bd672;
+  --purple: #c3a8ff;
+  --sky: #4cc3ff;
   --disp: 'M PLUS Rounded 1c', 'Hiragino Sans', 'Yu Gothic', system-ui, sans-serif;
   --body: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', system-ui, sans-serif;
   --line: 2.5px solid var(--ink);
@@ -184,6 +188,9 @@ button.team-card.sel { box-shadow: none; transform: translateY(4px); }
 .pcard.empty { background: var(--soft); border-style: dashed; box-shadow: none; }
 .rank { font-family: var(--disp); font-weight: 900; font-size: 40px; line-height: 1; }
 .rank.joker { font-size: 20px; }
+.steps.two { text-align: center; font-size: 12px; border-radius: 12px; padding: 2px 5px 3px; }
+.head h2 { flex: none; white-space: nowrap; }
+.head .pill { min-width: 0; padding-inline: 10px; }
 .steps { white-space: nowrap; font-family: var(--disp); font-weight: 900; font-size: 13px; line-height: 1.2; background: var(--theme); border: 2px solid var(--ink); border-radius: 100px; padding: 1px 10px 2px; }
 .draw-btns { display: flex; flex-direction: column; gap: 12px; }
 
@@ -290,6 +297,7 @@ button.cell.on { box-shadow: none; transform: translateY(3px); }
   background: var(--paper); border: 3px solid var(--ink); border-bottom: 0; border-radius: 20px 20px 0 0;
   padding: 16px 16px calc(28px + env(safe-area-inset-bottom, 0px));
 }
+.sheet-body { display: flex; flex-direction: column; gap: 16px; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .sheet h2 { font-family: var(--disp); font-weight: 900; font-size: 20px; line-height: 1.3; }
 .x { flex: none; width: 44px; height: 44px; font-family: var(--disp); font-weight: 900; font-size: 20px; line-height: 1; background: var(--paper); border: var(--line); border-radius: 50%; }
@@ -332,3 +340,24 @@ footer { font-size: 12px; line-height: 1.8; color: var(--sub); }
   @keyframes hop { 0%, 100% { transform: none; } 40% { transform: translateY(-8px); } }
   @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
 }
+
+/* ---- 東京メトロの路線の色と駅の番号、カードごとの色 ---- */
+footer, footer a { color: var(--ink); }
+.tags li { background: var(--paper); border: 2px solid var(--ink); padding: 3px 9px 4px; }
+.ltag { display: inline-flex; align-items: center; gap: 6px; }
+.ltag i, .codes i { font-family: var(--disp); font-style: normal; font-weight: 900; border: 2px solid var(--ink); border-radius: 6px; line-height: 1; }
+.ltag i { min-width: 22px; height: 22px; display: grid; place-items: center; font-size: 13px; }
+.codes { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; margin-top: 2px; }
+.codes i { font-size: 13px; padding: 1px 3px 2px; }
+.k-draw h2 { background: var(--red); }
+.k-board h2 { background: var(--sky); }
+.k-mission h2 { background: var(--green); }
+.k-score h2 { background: var(--theme); }
+.k-others h2 { background: var(--purple); }
+.card.now { background: var(--paper); box-shadow: 0 0 0 6px var(--theme), 0 0 0 9px var(--ink), 8px 8px 0 9px var(--ink); margin: 6px; }
+.cell.on { background: var(--theme); }
+.cell.free { background: var(--red); }
+.mgrid .cell.on { background: var(--green); }
+.k-board .board .cell { aspect-ratio: auto; min-height: 72px; padding-block: 10px 6px; overflow: visible; }
+.k-board .board.s5 .cell { min-height: 60px; }
+.k-board .board.s5 .codes i { padding: 1px 2px 2px; }

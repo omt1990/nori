@@ -5,21 +5,24 @@ import { lineNames, lines, freeIndex } from '../board.js';
 import { openArrivals } from '../state.js';
 import { missionText } from '../data/missions.js';
 import { appendEvent } from '../firebase.js';
-import { h, sheet, toast, heading, fmtClock, fmtTime } from './dom.js';
+import { h, sheet, toast, heading, fmtClock, fmtTime, lineTag } from './dom.js';
+import { codesOf } from '../data/metro.js';
 
 function fail(e) {
   toast(e && e.code === 'PERMISSION_DENIED' ? '記録できなかった' : '通信エラー', 'err');
 }
 
 // 前に描いたときの状態。新しく引いた札・新しく埋まったマスにだけ動きを付ける
-const seen = { code: null, draw: null, filled: new Set() };
+const seen = { code: null, draw: null, filled: new Set(), drawAt: 0 };
 
 function cardFace(card, fresh) {
   if (!card) return h('div', { class: 'pcard empty', 'aria-label': '札なし' });
   const n = steps(card);
   return h('div', { class: `pcard ${fresh ? 'new' : ''}` },
     h('div', { class: `rank ${card === JOKER ? 'joker' : ''}` }, card),
-    h('div', { class: 'steps' }, n == null ? '好きな駅へ' : `${n}駅先へ`));
+    n == null
+      ? h('div', { class: 'steps two' }, '今の路線の', h('br'), '好きな駅へ')
+      : h('div', { class: 'steps' }, `${n}駅先へ`));
 }
 
 // 1行に入る文字数（盤の大きさごと）。超える駅名は、半分の位置で2行に分ける（1文字だけの行を作らない）
@@ -31,12 +34,14 @@ function stationLabel(name, size) {
 }
 
 /** 盤。onCell があればマスはボタン。 */
-export function boardGrid(state, team, { mini = false, veil = false, onCell = null, fresh = null } = {}) {
+export function boardGrid(state, team, { mini = false, veil = false, onCell = null, fresh = null, lineNames: ln = null } = {}) {
   const cls = `board s${state.size} ${mini ? 'mini' : ''}`;
   const bingo = veil ? new Set() : lineCells(team.filled, state.size);
-  // 着いた時刻（切符の印字）。マスが小さい 5×5 と、小さい盤には出さない
-  const at = new Map(!mini && state.size <= 4 ? team.arrivals.map((a) => [a.station, a.at]) : []);
-  const label = (name) => [stationLabel(name, state.size), at.get(name) ? h('small', { class: 'at' }, fmtTime(at.get(name))) : null];
+  // 着いた時刻（切符の印字）。小さい盤には出さない
+  const at = new Map(!mini ? team.arrivals.map((a) => [a.station, a.at]) : []);
+  // 着く前は駅の番号（この部屋の路線の分）、着いたあとは時刻
+  const codes = (name) => { const c = mini ? [] : codesOf(name, ln).slice(0, 4); return c.length ? h('span', { class: 'codes' }, c.map((x) => h('i', { style: x.style }, x.code))) : null; };
+  const label = (name) => [stationLabel(name, state.size), at.get(name) ? h('small', { class: 'at' }, fmtTime(at.get(name))) : codes(name)];
   return h('div', { class: cls, role: mini ? 'img' : null, 'aria-label': mini ? `${team.name}の盤` : null },
     state.grid.map((name, i) => {
       const free = i === state.free;
@@ -68,15 +73,25 @@ function missionList(state, team, dim, onPick) {
       : h('button', { type: 'button', class: `${base} ${dim ? 'dim' : ''}`, onClick: () => onPick(id) }, missionText(id))));
 }
 
-export function kpis(score) {
+/** 点の式と内訳。missions＝お題がある部屋か、bingo＝お題の盤があるか。 */
+export function kpis(score, { missions = true, bingo = true } = {}) {
   const kpi = (v, k) => h('div', { class: 'kpi' }, h('dd', {}, v), h('dt', {}, k));
   const op = (t) => h('span', { class: 'op', 'aria-hidden': 'true' }, t);
   // 点 ＝ 駅の点 ×（お題の点 ＋ 1）。駅の点・お題の点 ＝ 埋めた数 ＋ ビンゴ × 3
+  if (!missions) {
+    return h('div', { class: 'score' },
+      h('dl', { class: 'kpis' }, kpi(score.filled, '駅'), kpi(score.stationBingo, '駅ビンゴ×3')));
+  }
   return h('div', { class: 'score' },
     h('dl', { class: 'eq' },
       kpi(score.stationPt, '駅の点'), op('×'), kpi(score.missionPt + 1, 'お題の点＋1'), op('＝'), kpi(score.total, '点')),
     h('dl', { class: 'kpis' },
-      kpi(score.filled, '駅'), kpi(score.stationBingo, '駅ビンゴ×3'), kpi(score.missionCount, 'お題'), kpi(score.missionBingo, 'お題ビンゴ×3')));
+      kpi(score.filled, '駅'), kpi(score.stationBingo, '駅ビンゴ×3'), kpi(score.missionCount, 'お題'), bingo ? kpi(score.missionBingo, 'お題ビンゴ×3') : null));
+}
+
+/** kpis に渡す、この部屋のお題の有無。 */
+export function scoreOpts(state) {
+  return { missions: state.missionIds.length > 0, bingo: state.missionSize > 0 };
 }
 
 export function renderPlay(ctx, state, me) {
@@ -99,7 +114,13 @@ export function renderPlay(ctx, state, me) {
   const lastAct = state.log.filter((e) => e.team === me.team && !e.voided && e.ok && (e.type === 'draw' || e.type === 'arrive')).pop();
   const moving = Boolean(lastAct && lastAct.type === 'draw');
 
-  const recordDraw = (card, source) => send({ type: 'draw', card, source }).catch(fail);
+  // 続けて押しても、引くのは1枚だけ（1.5秒）
+  const recordDraw = (card, source) => {
+    const t = Date.now();
+    if (t - seen.drawAt < 1500) return;
+    seen.drawAt = t;
+    send({ type: 'draw', card, source }).catch(fail);
+  };
 
   const pickHand = () => sheet('引いた札', (close) => h('div', { class: 'cards14' },
     CARDS.map((c) => h('button', { type: 'button', class: c === JOKER ? 'joker' : '', onClick: () => { close(); recordDraw(c, 'hand'); } }, c))));
@@ -119,7 +140,11 @@ export function renderPlay(ctx, state, me) {
     onClick: () => { close(); send({ type: 'arrive', station }).catch(fail); },
   }, '到着'));
 
-  const undo = (id) => send({ type: 'void', ref: id }).catch(fail);
+  // 取消はシートで確かめる（記録が増えて行がずれても、別の行を消さない）
+  const undo = (e) => sheet(describe(e), (close) => h('button', {
+    type: 'button', class: 'big',
+    onClick: () => { close(); send({ type: 'void', ref: e.id }).catch(fail); },
+  }, '記録を取消'));
   const warn = state.remainingMs < 10 * 60 * 1000;
 
   return [
@@ -129,7 +154,7 @@ export function renderPlay(ctx, state, me) {
         h('span', { class: 'badge' }, me.team),
         h('span', { class: 'pt' }, team.score.total, h('small', {}, '点')))),
 
-    h('section', { class: 'card' },
+    h('section', { class: 'card k-draw' },
       h('div', { class: 'head' }, heading('札')),
       h('div', { class: 'draw' },
         cardFace(team.lastCard, freshDraw),
@@ -137,20 +162,22 @@ export function renderPlay(ctx, state, me) {
           h('button', { type: 'button', class: moving ? 'big paper' : 'big', onClick: () => recordDraw(draw(), 'app') }, '札を引く'),
           h('button', { type: 'button', class: 'pill wide', onClick: pickHand }, '手元の札を入れる')))),
 
-    h('section', { class: `card ${moving ? 'now' : ''}` },
-      h('div', { class: 'head' }, heading('駅の盤')),
-      h('ul', { class: 'tags' }, lineNames(ctx.data, ctx.room.config.lines).map((n) => h('li', {}, n))),
-      boardGrid(state, team, { onCell: arriveAt, fresh: freshCells })),
+    h('section', { class: `card k-board ${moving ? 'now' : ''}` },
+      h('div', { class: 'head' }, heading('駅の盤'),
+        // 着いた駅が盤にないときの入口（動きは「札を引く」と同じ）
+        moving ? h('button', { type: 'button', class: 'pill', onClick: () => recordDraw(draw(), 'app') }, '盤にないので札を引く') : null),
+      h('ul', { class: 'tags' }, lineNames(ctx.data, ctx.room.config.lines).map(lineTag)),
+      boardGrid(state, team, { onCell: arriveAt, fresh: freshCells, lineNames: lineNames(ctx.data, ctx.room.config.lines) })),
 
-    hasMissions && h('section', { class: 'card' },
+    hasMissions && h('section', { class: 'card k-mission' },
       h('div', { class: 'head' }, heading('お題')),
       missionList(state, team, opens.length === 0, pickArrival)),
 
-    h('section', { class: 'card' },
+    h('section', { class: 'card k-score' },
       h('div', { class: 'head' }, heading('点')),
-      kpis(team.score)),
+      kpis(team.score, scoreOpts(state))),
 
-    others.length > 0 && h('section', { class: 'card' },
+    others.length > 0 && h('section', { class: 'card k-others' },
       h('div', { class: 'head' }, heading('相手')),
       h('div', { class: 'others' },
         others.map((t) => h('div', { class: 'other' },
@@ -188,6 +215,6 @@ export function logList(state, me, undo) {
       return h('li', { class: `log-row ${e.voided ? 'off' : ''} ${!e.ok ? 'ng' : ''}` },
         h('span', { class: 'time' }, e.at ? fmtTime(e.at) : ''),
         h('span', { class: 'what' }, e.team ? h('span', { class: 'badge sm' }, e.team) : who, h('span', {}, describe(e))),
-        mine && undo ? h('button', { type: 'button', class: 'pill undo', onClick: () => undo(e.id) }, '取消') : null);
+        mine && undo ? h('button', { type: 'button', class: 'pill undo', onClick: () => undo(e) }, '取消') : null);
     }));
 }

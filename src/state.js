@@ -167,3 +167,9 @@ export function openArrivals(state, teamName) {
 export function openArrival(state, teamName) {
   return openArrivals(state, teamName)[0] || null;
 }
+
+/** 順位の言葉。同じ点は同じ順位（1位は「優勝」）。 */
+export function placeOf(ranking, team) {
+  const n = 1 + ranking.filter((t) => t.score.total > team.score.total).length;
+  return n === 1 ? '優勝' : `${n}位`;
+}

@@ -104,3 +104,25 @@ test('新しい部屋で引くお題：4時間は8件、引かない印の物は
   assert.ok(ACTIVE_MISSIONS.every((m) => !m.retired && m.id.length <= 8));
   for (let i = 1; i <= 30; i++) assert.ok(MISSIONS.some((m) => m.id === `m${String(i).padStart(2, '0')}`));
 });
+
+test('駅の番号：東京メトロの都内の駅すべてにあり、部屋の路線の分だけ返す', async () => {
+  const { STATION_CODES, METRO_LINES, codesOf } = await import('../src/data/metro.js');
+  const metro = data.lines.filter((l) => l.operator === '東京地下鉄');
+  const names = [...new Set(metro.flatMap((l) => l.stations))];
+  assert.equal(names.length, 137);
+  for (const n of names) assert.ok(STATION_CODES[n] && STATION_CODES[n].length > 0, n);
+  const all = Object.values(STATION_CODES).flat();
+  assert.equal(new Set(all).size, all.length);
+  // 路線にある駅は、その路線の番号を持つ
+  for (const l of metro) {
+    const letter = l.name.includes('分岐線') ? 'Mb' : METRO_LINES[l.name].letter;
+    for (const s of l.stations) {
+      if (letter === 'Mb' && s === '中野坂上') continue;
+      assert.ok(STATION_CODES[s].some((c) => c.replace(/[0-9]+$/, '') === letter), `${l.name} ${s}`);
+    }
+  }
+  assert.deepEqual(codesOf('銀座', null).map((c) => c.code), ['G09', 'M16', 'H09']);
+  assert.deepEqual(codesOf('銀座', ['日比谷線']).map((c) => c.code), ['H09']);
+  assert.equal(codesOf('方南町', ['丸ノ内線'])[0].code, 'Mb03');
+  assert.deepEqual(codesOf('無い駅', null), []);
+});
