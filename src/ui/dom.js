@@ -59,12 +59,12 @@ export function sheet(title, content) {
   return close;
 }
 
-import { METRO_LINES } from '../data/metro.js';
+import { METRO_LINES, chipStyle } from '../data/metro.js';
 
 /** 路線の札：色と記号つき。 */
 export function lineTag(name) {
   const l = METRO_LINES[name];
-  return h('li', { class: 'ltag' }, l ? h('i', { style: `background:${l.color}` }, l.letter) : null, name);
+  return h('li', { class: 'ltag' }, l ? h('i', { style: chipStyle(l) }, l.letter) : null, name);
 }
 
 /** 番号つきの見出しの札。 */

@@ -37,10 +37,10 @@ function stationLabel(name, size) {
 export function boardGrid(state, team, { mini = false, veil = false, onCell = null, fresh = null, lineNames: ln = null } = {}) {
   const cls = `board s${state.size} ${mini ? 'mini' : ''}`;
   const bingo = veil ? new Set() : lineCells(team.filled, state.size);
-  // 着いた時刻（切符の印字）。マスが小さい 5×5 と、小さい盤には出さない
-  const at = new Map(!mini && state.size <= 4 ? team.arrivals.map((a) => [a.station, a.at]) : []);
+  // 着いた時刻（切符の印字）。小さい盤には出さない
+  const at = new Map(!mini ? team.arrivals.map((a) => [a.station, a.at]) : []);
   // 着く前は駅の番号（この部屋の路線の分）、着いたあとは時刻
-  const codes = (name) => { const c = mini ? [] : codesOf(name, ln).slice(0, 4); return c.length ? h('span', { class: 'codes' }, c.map((x) => h('i', { style: `background:${x.color}` }, x.code))) : null; };
+  const codes = (name) => { const c = mini ? [] : codesOf(name, ln).slice(0, 4); return c.length ? h('span', { class: 'codes' }, c.map((x) => h('i', { style: x.style }, x.code))) : null; };
   const label = (name) => [stationLabel(name, state.size), at.get(name) ? h('small', { class: 'at' }, fmtTime(at.get(name))) : codes(name)];
   return h('div', { class: cls, role: mini ? 'img' : null, 'aria-label': mini ? `${team.name}の盤` : null },
     state.grid.map((name, i) => {
