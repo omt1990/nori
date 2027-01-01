@@ -2,7 +2,7 @@ import './styles.css';
 import data from './data/stations.json';
 import { configured, signIn, now, subscribeRoom } from './firebase.js';
 import { computeState, memberOf, PHASE } from './state.js';
-import { h, dia, toast, fmtClock } from './ui/dom.js';
+import { h, toast, fmtClock } from './ui/dom.js';
 import { renderCreate } from './ui/create.js';
 import { renderJoin, renderLobby } from './ui/join.js';
 import { renderPlay } from './ui/play.js';
@@ -13,29 +13,53 @@ const ctx = { uid: null, code: null, room: undefined, data, now, go, render };
 let unsubscribe = null;
 let tick = null;
 
+const SITE = 'https://tokyo-on-foot.vercel.app/';
+
+function howto() {
+  return h('a', { class: 'pill out', href: `${SITE}nori.html`, target: '_blank', rel: 'noopener' }, '遊び方');
+}
+
+/** 題の絵：札 → 盤。 */
+function mini() {
+  const on = [1, 4, 7];
+  return h('div', { class: 'pict', 'aria-hidden': 'true' },
+    h('b', {}, '7'), h('span', {}, '→'),
+    h('div', {}, Array.from({ length: 9 }, (_, i) => h('i', { class: on.includes(i) ? 'on' : '' }))));
+}
+
 function header() {
-  return h('header', { class: 'brand' },
-    h('div', { class: 'brand-name' }, dia(), 'NORI'),
-    h('div', { class: 'brand-sub' }, 'Tokyo On Foot'));
+  if (!ctx.code) {
+    return [
+      h('nav', { class: 'bar' }, h('a', { class: 'pill back', href: SITE }, 'Tokyo On Foot'), howto()),
+      h('header', { class: 'top' },
+        h('h1', {}, '駅ビンゴ', h('wbr'), 'バトル'),
+        mini(),
+        h('ul', { class: 'tags' }, h('li', {}, 'チーム対戦'), h('li', {}, '2・4・8時間'))),
+    ];
+  }
+  return h('header', { class: 'bar' }, h('h1', {}, '駅ビンゴバトル'), howto());
 }
 
 function footer() {
   return h('footer', {},
     '駅データ：',
     h('a', { href: 'https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2024.html', target: '_blank', rel: 'noopener' }, '国土数値情報（鉄道データ N02-24）'),
-    '国土交通省 ／ CC BY 4.0');
+    ' 国土交通省 ／ CC BY 4.0');
+}
+
+function wait() {
+  return h('div', { class: 'wait', role: 'status', 'aria-label': '読み込み中' }, h('i'), h('i'), h('i'));
 }
 
 function screen() {
-  if (!configured) return h('div', { class: 'center' }, 'SETUP');
-  if (!ctx.uid) return h('div', { class: 'center' }, '…');
+  if (!configured) return h('section', { class: 'card' }, h('p', { class: 'state' }, '未設定'));
+  if (!ctx.uid) return wait();
   if (!ctx.code) return renderCreate(ctx);
-  if (ctx.room === undefined) return h('div', { class: 'center' }, '…');
+  if (ctx.room === undefined) return wait();
   if (ctx.room === null || !ctx.room.config) {
-    return h('div', { class: 'section' },
-      h('div', { class: 'code' }, ctx.code),
-      h('div', { class: 'center' }, 'NOT FOUND'),
-      h('button', { class: 'btn outline', onClick: () => go(null) }, '部屋を作る'));
+    return h('section', { class: 'card' },
+      h('p', { class: 'state' }, '部屋がない'),
+      h('button', { type: 'button', class: 'big', onClick: () => go(null) }, '部屋を作る'));
   }
   const state = computeState(ctx.room, now());
   const me = memberOf(state, ctx.uid);
@@ -50,7 +74,7 @@ let lastKey = '';
 function render() {
   const active = document.activeElement;
   const keep = active && active.dataset && active.dataset.keep;
-  app.replaceChildren(header(), screen(), footer());
+  app.replaceChildren(...[header(), screen(), footer()].flat(Infinity).filter(Boolean));
   if (keep) {
     const again = app.querySelector(`[data-keep="${keep}"]`);
     if (again) again.focus();
@@ -71,7 +95,7 @@ function onTick() {
   const clock = app.querySelector('.clock');
   if (clock) {
     clock.textContent = fmtClock(state.remainingMs);
-    clock.classList.toggle('warn', state.remainingMs < 10 * 60 * 1000);
+    clock.parentElement.classList.toggle('warn', state.remainingMs < 10 * 60 * 1000);
   }
 }
 

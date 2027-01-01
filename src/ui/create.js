@@ -8,36 +8,34 @@ import { h, toast } from './dom.js';
 export const TEAM_NAMES = ['東', '西', '南', '北'];
 const draft = { hours: 2, missions: true, teams: 2, busy: false };
 
+function seg(label, options, current, onPick) {
+  return h('div', { class: 'field' },
+    h('div', { class: 'label' }, label),
+    h('div', { class: 'seg', role: 'group', 'aria-label': label },
+      options.map(([value, text]) => h('button', {
+        type: 'button', 'aria-pressed': String(current === value), onClick: () => onPick(value),
+      }, text))));
+}
+
+/** 選んだ時間で決まるもの（数値とラベルだけ）。 */
+function preview() {
+  const s = settingsFor(draft.hours);
+  const items = [
+    ['駅の盤', `${s.size}×${s.size}`],
+    ['路線', s.lineCount === Infinity ? '全部' : `${s.lineCount}本`],
+  ];
+  if (draft.missions) items.push(s.missionSize ? ['お題の盤', `${s.missionSize}×${s.missionSize}`] : ['お題', `${s.missionCount}`]);
+  return h('dl', { class: 'facts' }, items.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v))));
+}
+
 export function renderCreate(ctx) {
-  const root = h('div', { class: 'section', style: 'gap:24px' },
-    h('div', { class: 'section' },
-      h('div', { class: 'label' }, '時間'),
-      h('div', { class: 'seg', role: 'group' },
-        HOURS.map((hr) => h('button', {
-          type: 'button', 'aria-pressed': String(draft.hours === hr),
-          onClick: () => { draft.hours = hr; ctx.render(); },
-        }, `${hr}h`)))),
-
-    h('div', { class: 'section' },
-      h('div', { class: 'label' }, 'お題'),
-      h('div', { class: 'toggle' },
-        h('span', {}, draft.missions ? 'あり' : 'なし'),
-        h('button', {
-          type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(draft.missions), 'aria-label': 'お題',
-          onClick: () => { draft.missions = !draft.missions; ctx.render(); },
-        }))),
-
-    h('div', { class: 'section' },
-      h('div', { class: 'label' }, 'チーム'),
-      h('div', { class: 'seg', role: 'group' },
-        [2, 3, 4].map((n) => h('button', {
-          type: 'button', 'aria-pressed': String(draft.teams === n),
-          onClick: () => { draft.teams = n; ctx.render(); },
-        }, n)))),
-
-    h('button', { type: 'button', class: 'btn', disabled: draft.busy, onClick: () => create(ctx) }, '部屋を作る'),
-  );
-  return root;
+  const set = (key) => (value) => { draft[key] = value; ctx.render(); };
+  return h('section', { class: 'card' },
+    seg('時間', HOURS.map((hr) => [hr, `${hr}時間`]), draft.hours, set('hours')),
+    preview(),
+    seg('お題', [[true, 'あり'], [false, 'なし']], draft.missions, set('missions')),
+    seg('チーム', [2, 3, 4].map((n) => [n, `${n}チーム`]), draft.teams, set('teams')),
+    h('button', { type: 'button', class: 'big', disabled: draft.busy, onClick: () => create(ctx) }, '部屋を作る'));
 }
 
 async function create(ctx) {
