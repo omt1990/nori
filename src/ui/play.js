@@ -61,7 +61,9 @@ function missionList(state, team, dim, onPick) {
   const bingo = n ? lineCells(team.missionFilled, n) : new Set();
   const base = n ? 'cell' : 'mission';
   return h('div', { class: n ? `board mgrid s${n}` : 'missions' },
-    state.missionIds.map((id, i) => team.missionFilled[i]
+    state.missionGrid.map((id, i) => id === null
+      ? h('div', { class: `cell free ${bingo.has(i) ? 'bingo' : ''}` }, '★')
+      : team.missionFilled[i]
       ? h('div', { class: `${base} on ${bingo.has(i) ? 'bingo' : ''}` }, missionText(id))
       : h('button', { type: 'button', class: `${base} ${dim ? 'dim' : ''}`, onClick: () => onPick(id) }, missionText(id))));
 }

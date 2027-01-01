@@ -1,7 +1,7 @@
 // 画面1：作る。時間・お題・チーム数 → 部屋を作って参加リンクへ。路線はアプリが東京メトロから決める。
 
 import { HOURS, settingsFor, durationMs, autoLines, makeBoard, shuffle } from '../board.js';
-import { MISSIONS } from '../data/missions.js';
+import { ACTIVE_MISSIONS } from '../data/missions.js';
 import { createRoom } from '../firebase.js';
 import { h, toast } from './dom.js';
 
@@ -52,7 +52,7 @@ async function create(ctx) {
       teams: TEAM_NAMES.slice(0, draft.teams),
       missionSize: draft.missions ? s.missionSize : 0,
     };
-    if (draft.missions) config.missions = shuffle(MISSIONS.map((m) => m.id), Math.random).slice(0, s.missionCount);
+    if (draft.missions) config.missions = shuffle(ACTIVE_MISSIONS.map((m) => m.id), Math.random).slice(0, s.missionCount);
     const code = await createRoom(config);
     ctx.go(code);
   } catch (e) {

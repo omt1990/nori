@@ -28,7 +28,8 @@ Tokyo On Foot の遊びのひとつ（サイトの「遊ぶ」の行き先）。
 
 ## 現在地（2027-01-01）
 
-- **2027-01-01 画面を作り直した**：名前を「駅ビンゴバトル」に、見た目を Tokyo On Foot（太い線・点の地・水色 #BFE4FF・M PLUS Rounded 1c／Zen Maru Gothic）にそろえた。変えたのは `index.html`・`src/styles.css`・`src/main.js`・`src/ui/`・`public/og.jpg`・`public/favicon.svg`。遊びの決まり（`src/state.js`・`src/board.js`・`src/cards.js`）・お題・データの形・`database.rules.json` は変えていない。実機2台テストは未実施のまま
+- **2027-01-01 お題の盤と中身**：4時間のお題の盤 3×3 は、真ん中を ★ にしてお題を8件にした（`src/board.js` の missionCount・`src/state.js` の missionGrid。お題が9件の古い部屋は前の数え方のまま）。お題は9件を引かない印（`retired`）にし、7件の文言を直し、m31〜m39 を足した（`src/data/missions.js`。引くのは30件）。`database.rules.json` は変えていない。テストは23件
+- **2027-01-01 画面を作り直した**：名前を「駅ビンゴバトル」に、見た目を Tokyo On Foot（太い線・点の地・水色 #BFE4FF・M PLUS Rounded 1c／Zen Maru Gothic）にそろえた。変えたのは `index.html`・`src/styles.css`・`src/main.js`・`src/ui/`・`public/og.jpg`・`public/favicon.svg`。この時点では、遊びの決まり・お題・データの形・`database.rules.json` は変えていない（お題は上の行で変えた）。実機2台テストは未実施のまま
 
 - 2027-01-01 「PR を出す前に」の3行を足した（文書だけ。動きは変わらない）
 - 2026-12-28 原則の文書（`docs/PRODUCT.md`・`docs/DESIGN.md`・`docs/SECURITY.md`）と、確かめ方のスキルを足した。コードは変えていない

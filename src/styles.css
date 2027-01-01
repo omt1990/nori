@@ -224,6 +224,7 @@ button.cell.on { box-shadow: none; transform: translateY(3px); }
 .mgrid .cell { aspect-ratio: auto; min-height: 76px; padding: 12px 4px 8px; font-family: var(--body); font-weight: 700; font-size: 12px; line-height: 1.35; }
 .mgrid.s3 .cell { font-size: 13px; }
 .mgrid .cell { text-wrap: balance; }
+.mgrid .cell.free { font-family: inherit; font-weight: 900; font-size: 20px; padding: 0; }
 .mgrid .cell.dim { border-style: dashed; box-shadow: none; }
 
 /* お題 */

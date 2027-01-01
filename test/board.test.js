@@ -95,3 +95,12 @@ test('FREE を含む盤とビンゴ判定', () => {
   assert.equal(bingoCount(Array(16).fill(false), 4), 0);
   assert.equal(bingoCount(Array(16).fill(true), 4), 10);
 });
+
+test('新しい部屋で引くお題：4時間は8件、引かない印の物は入らない', async () => {
+  const { MISSIONS, ACTIVE_MISSIONS } = await import('../src/data/missions.js');
+  assert.equal(settingsFor(4).missionCount, 8);
+  assert.equal(new Set(MISSIONS.map((m) => m.id)).size, MISSIONS.length);
+  assert.ok(ACTIVE_MISSIONS.length >= settingsFor(8).missionCount);
+  assert.ok(ACTIVE_MISSIONS.every((m) => !m.retired && m.id.length <= 8));
+  for (let i = 1; i <= 30; i++) assert.ok(MISSIONS.some((m) => m.id === `m${String(i).padStart(2, '0')}`));
+});
