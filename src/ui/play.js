@@ -1,44 +1,82 @@
-// 画面3：プレイ。残り時間 → 札 → 盤（到着）→ お題 → 相手の盤 → ログ。
+// 画面3：プレイ。残り時間と点 → 札 → 駅の盤（到着）→ お題 → 点の内訳 → 相手 → 記録。
 
 import { CARDS, JOKER, draw, steps } from '../cards.js';
-import { lineNames } from '../board.js';
+import { lineNames, lines, freeIndex } from '../board.js';
 import { openArrivals } from '../state.js';
 import { missionText } from '../data/missions.js';
 import { appendEvent } from '../firebase.js';
-import { h, dia, sheet, toast, fmtClock, fmtTime } from './dom.js';
+import { h, sheet, toast, heading, fmtClock, fmtTime } from './dom.js';
 
 function fail(e) {
   toast(e && e.code === 'PERMISSION_DENIED' ? '記録できなかった' : '通信エラー', 'err');
 }
 
-function cardFace(card) {
-  if (!card) return h('div', { class: 'card empty' }, h('div', { class: 'rank' }, '—'));
+// 前に描いたときの状態。新しく引いた札・新しく埋まったマスにだけ動きを付ける
+const seen = { code: null, draw: null, filled: new Set() };
+
+function cardFace(card, fresh) {
+  if (!card) return h('div', { class: 'pcard empty', 'aria-label': '札なし' });
   const n = steps(card);
-  return h('div', { class: 'card' },
+  return h('div', { class: `pcard ${fresh ? 'new' : ''}` },
     h('div', { class: `rank ${card === JOKER ? 'joker' : ''}` }, card),
-    h('div', { class: 'steps' }, n == null ? '今の路線の好きな駅' : `${n}駅`));
+    h('div', { class: 'steps' }, n == null ? '好きな駅へ' : `${n}駅先へ`));
+}
+
+// 1行に入る文字数（盤の大きさごと）。超える駅名は、半分の位置で2行に分ける（1文字だけの行を作らない）
+const FIT = { 3: 5, 4: 5, 5: 4 };
+function stationLabel(name, size) {
+  if (name.length <= (FIT[size] || 5)) return name;
+  const cut = Math.ceil(name.length / 2);
+  return [name.slice(0, cut), h('br'), name.slice(cut)];
 }
 
 /** 盤。onCell があればマスはボタン。 */
-export function boardGrid(state, team, { mini = false, veil = false, onCell = null } = {}) {
+export function boardGrid(state, team, { mini = false, veil = false, onCell = null, fresh = null } = {}) {
   const cls = `board s${state.size} ${mini ? 'mini' : ''}`;
-  return h('div', { class: cls },
+  const bingo = veil ? new Set() : lineCells(team.filled, state.size);
+  // 着いた時刻（切符の印字）。マスが小さい 5×5 と、小さい盤には出さない
+  const at = new Map(!mini && state.size <= 4 ? team.arrivals.map((a) => [a.station, a.at]) : []);
+  const label = (name) => [stationLabel(name, state.size), at.get(name) ? h('small', { class: 'at' }, fmtTime(at.get(name))) : null];
+  return h('div', { class: cls, role: mini ? 'img' : null, 'aria-label': mini ? `${team.name}の盤` : null },
     state.grid.map((name, i) => {
       const free = i === state.free;
       const on = team.filled[i] && !veil;
-      const classes = `cell ${free ? 'free' : ''} ${on && !free ? 'on' : ''} ${veil ? 'veil' : ''}`;
+      const classes = `cell ${free ? 'free' : ''} ${on && !free ? 'on' : ''} ${veil ? 'veil' : ''} ${fresh && fresh.has(name) ? 'new' : ''} ${name && name.length >= 5 ? 'long' : ''} ${bingo.has(i) ? 'bingo' : ''}`;
       if (onCell && !free) {
-        return h('button', { type: 'button', class: classes, onClick: () => onCell(name) }, name);
+        return h('button', { type: 'button', class: classes, 'aria-pressed': String(Boolean(on)), 'aria-label': name, onClick: () => onCell(name) }, label(name));
       }
-      return h('div', { class: classes }, free ? 'FREE' : mini ? '' : name);
+      return h('div', { class: classes }, free && !mini ? '★' : mini ? '' : label(name));
     }));
 }
 
-function missionGrid(state, team) {
+/** そろった列のマス番号。 */
+function lineCells(filled, size) {
+  const free = freeIndex(size);
+  return new Set(lines(size).filter((l) => l.every((i) => i === free || filled[i])).flat());
+}
+
+/** お題。盤があるときは盤の形、無いとき（2時間）は一覧。 */
+function missionList(state, team, dim, onPick) {
   const n = state.missionSize;
-  if (!n) return null;
-  return h('div', { class: `board mini s${n}` },
-    state.missionIds.map((id, i) => h('div', { class: `cell ${team.missionFilled[i] ? 'on' : ''}` })));
+  const bingo = n ? lineCells(team.missionFilled, n) : new Set();
+  const base = n ? 'cell' : 'mission';
+  return h('div', { class: n ? `board mgrid s${n}` : 'missions' },
+    state.missionGrid.map((id, i) => id === null
+      ? h('div', { class: `cell free ${bingo.has(i) ? 'bingo' : ''}` }, '★')
+      : team.missionFilled[i]
+      ? h('div', { class: `${base} on ${bingo.has(i) ? 'bingo' : ''}` }, missionText(id))
+      : h('button', { type: 'button', class: `${base} ${dim ? 'dim' : ''}`, onClick: () => onPick(id) }, missionText(id))));
+}
+
+export function kpis(score) {
+  const kpi = (v, k) => h('div', { class: 'kpi' }, h('dd', {}, v), h('dt', {}, k));
+  const op = (t) => h('span', { class: 'op', 'aria-hidden': 'true' }, t);
+  // 点 ＝ 駅の点 ×（お題の点 ＋ 1）。駅の点・お題の点 ＝ 埋めた数 ＋ ビンゴ × 3
+  return h('div', { class: 'score' },
+    h('dl', { class: 'eq' },
+      kpi(score.stationPt, '駅の点'), op('×'), kpi(score.missionPt + 1, 'お題の点＋1'), op('＝'), kpi(score.total, '点')),
+    h('dl', { class: 'kpis' },
+      kpi(score.filled, '駅'), kpi(score.stationBingo, '駅ビンゴ×3'), kpi(score.missionCount, 'お題'), kpi(score.missionBingo, 'お題ビンゴ×3')));
 }
 
 export function renderPlay(ctx, state, me) {
@@ -48,6 +86,19 @@ export function renderPlay(ctx, state, me) {
   const hasMissions = state.missionIds.length > 0;
   const send = (body) => appendEvent(ctx.code, ctx.uid, { team: me.team, ...body });
 
+  // 動きを付ける対象：前の描画から増えた分だけ
+  const lastDraw = state.log.filter((e) => e.type === 'draw' && e.team === me.team && !e.voided).pop();
+  const drawId = lastDraw ? lastDraw.id : null;
+  const filledNow = new Set(team.arrivals.map((a) => a.station));
+  const same = seen.code === ctx.code;
+  const freshDraw = same && drawId && drawId !== seen.draw;
+  const freshCells = same ? new Set([...filledNow].filter((n) => !seen.filled.has(n))) : new Set();
+  Object.assign(seen, { code: ctx.code, draw: drawId, filled: filledNow });
+
+  // 次に押すもの：札を引いたあとは駅の盤、着いたあとは札
+  const lastAct = state.log.filter((e) => e.team === me.team && !e.voided && e.ok && (e.type === 'draw' || e.type === 'arrive')).pop();
+  const moving = Boolean(lastAct && lastAct.type === 'draw');
+
   const recordDraw = (card, source) => send({ type: 'draw', card, source }).catch(fail);
 
   const pickHand = () => sheet('引いた札', (close) => h('div', { class: 'cards14' },
@@ -55,7 +106,7 @@ export function renderPlay(ctx, state, me) {
 
   // お題の文字を押す → どの到着に付けるかを選ぶ（到着1つにつきお題1つ）
   const pickArrival = (missionId) => {
-    if (opens.length === 0) { toast('到着なし'); return; }
+    if (opens.length === 0) { toast('到着してから'); return; }
     sheet(missionText(missionId), (close) => h('div', { class: 'arrivals' },
       opens.map((a) => h('button', {
         type: 'button', class: 'arrival',
@@ -64,65 +115,60 @@ export function renderPlay(ctx, state, me) {
   };
 
   const arriveAt = (station) => sheet(station, (close) => h('button', {
-    type: 'button', class: 'btn',
+    type: 'button', class: 'big',
     onClick: () => { close(); send({ type: 'arrive', station }).catch(fail); },
   }, '到着'));
 
   const undo = (id) => send({ type: 'void', ref: id }).catch(fail);
+  const warn = state.remainingMs < 10 * 60 * 1000;
 
-  return h('div', { class: 'section', style: 'gap:24px' },
-    h('div', { class: 'hud' },
-      h('div', { class: `clock ${state.remainingMs < 10 * 60 * 1000 ? 'warn' : ''}` }, fmtClock(state.remainingMs)),
+  return [
+    h('div', { class: `hud ${warn ? 'warn' : ''}` },
+      h('div', { class: 'clock', role: 'timer', 'aria-label': '残り時間' }, fmtClock(state.remainingMs)),
       h('div', { class: 'me' },
-        h('div', { class: 'team' }, me.team),
-        h('div', { class: 'pt' }, team.score.total, h('small', {}, 'pt')))),
+        h('span', { class: 'badge' }, me.team),
+        h('span', { class: 'pt' }, team.score.total, h('small', {}, '点')))),
 
-    h('div', { class: 'card-area' },
-      cardFace(team.lastCard),
-      h('div', { class: 'card-btns' },
-        h('button', { type: 'button', class: 'btn', onClick: () => recordDraw(draw(), 'app') }, 'アプリで引く'),
-        h('button', { type: 'button', class: 'btn outline', onClick: pickHand }, 'トランプで引いた'))),
+    h('section', { class: 'card' },
+      h('div', { class: 'head' }, heading('札')),
+      h('div', { class: 'draw' },
+        cardFace(team.lastCard, freshDraw),
+        h('div', { class: 'draw-btns' },
+          h('button', { type: 'button', class: moving ? 'big paper' : 'big', onClick: () => recordDraw(draw(), 'app') }, '札を引く'),
+          h('button', { type: 'button', class: 'pill wide', onClick: pickHand }, '手元の札を入れる')))),
 
-    h('div', { class: 'section' },
-      h('div', { class: 'label' }, '盤', h('span', { class: 'count' }, lineNames(ctx.data, ctx.room.config.lines).join('・'))),
-      boardGrid(state, team, { onCell: arriveAt })),
+    h('section', { class: `card ${moving ? 'now' : ''}` },
+      h('div', { class: 'head' }, heading('駅の盤')),
+      h('ul', { class: 'tags' }, lineNames(ctx.data, ctx.room.config.lines).map((n) => h('li', {}, n))),
+      boardGrid(state, team, { onCell: arriveAt, fresh: freshCells })),
 
-    hasMissions && h('div', { class: 'section' },
-      h('div', { class: 'label' }, 'お題'),
-      state.missionSize ? h('div', { style: 'width:72px' }, missionGrid(state, team)) : null,
-      h('div', { class: 'missions' },
-        state.missionIds.map((id, i) => team.missionFilled[i]
-          ? h('div', { class: 'mission on' }, dia(), missionText(id))
-          : h('button', { type: 'button', class: `mission ${opens.length === 0 ? 'dim' : ''}`, onClick: () => pickArrival(id) }, dia(), missionText(id))))),
+    hasMissions && h('section', { class: 'card' },
+      h('div', { class: 'head' }, heading('お題')),
+      missionList(state, team, opens.length === 0, pickArrival)),
 
-    h('div', { class: 'breakdown' },
-      kpi(team.score.filled, '駅'),
-      kpi(team.score.stationBingo, '駅の列'),
-      kpi(team.score.missionCount, 'お題'),
-      kpi(team.score.missionBingo, 'お題の列')),
+    h('section', { class: 'card' },
+      h('div', { class: 'head' }, heading('点')),
+      kpis(team.score)),
 
-    others.length > 0 && h('div', { class: 'section' },
-      h('div', { class: 'label' }, '相手'),
+    others.length > 0 && h('section', { class: 'card' },
+      h('div', { class: 'head' }, heading('相手')),
       h('div', { class: 'others' },
         others.map((t) => h('div', { class: 'other' },
-          h('div', { class: 't' }, t.name, h('span', { class: 'num' }, state.hideOpponents ? '—' : `${t.score.total}pt`)),
+          h('span', { class: 'badge' }, t.name),
+          h('span', { class: 'pt' }, state.hideOpponents ? '?' : t.score.total, h('small', {}, '点')),
           boardGrid(state, t, { mini: true, veil: state.hideOpponents }))))),
 
-    h('div', { class: 'section' },
-      h('div', { class: 'label' }, '記録'),
+    h('section', { class: 'card' },
+      h('div', { class: 'head' }, heading('記録')),
       logList(state, me, undo)),
-  );
-}
-
-function kpi(v, k) {
-  return h('div', { class: 'kpi' }, h('div', { class: 'v' }, v), h('div', { class: 'k' }, k));
+  ];
 }
 
 function describe(e) {
   switch (e.type) {
     case 'join': return `${e.name} 参加`;
     case 'start': return '開始';
-    case 'draw': return e.card === JOKER ? 'JOKER' : `${e.card} → ${e.steps}駅`;
+    case 'draw': return /^\d+$/.test(e.card) || e.card === JOKER ? `${e.card} を引いた` : `${e.card} を引いた・${e.steps}駅`;
     case 'arrive': return `${e.station} 到着`;
     case 'mission': return e.station ? `${e.station} ${missionText(e.mission)}` : missionText(e.mission);
     case 'void': return '取消';
@@ -135,13 +181,13 @@ export function logList(state, me, undo) {
   const visible = state.hideOpponents && me ? state.log.filter((e) => e.team === me.team) : state.log;
   const rows = visible.slice().reverse().slice(0, 60);
   const names = state.members;
-  return h('div', { class: 'log' },
+  return h('ul', { class: 'log' },
     rows.map((e) => {
       const who = names[e.uid] ? names[e.uid].name : '';
       const mine = me && e.team === me.team && !e.voided && e.ok && ['draw', 'arrive', 'mission'].includes(e.type);
-      return h('div', { class: `log-row ${e.voided ? 'off' : ''} ${!e.ok ? 'ng' : ''}` },
+      return h('li', { class: `log-row ${e.voided ? 'off' : ''} ${!e.ok ? 'ng' : ''}` },
         h('span', { class: 'time' }, e.at ? fmtTime(e.at) : ''),
-        h('span', {}, h('span', { class: 'who' }, e.team || who), describe(e)),
-        mine && undo ? h('button', { type: 'button', class: 'undo', onClick: () => undo(e.id) }, '取消') : h('span'));
+        h('span', { class: 'what' }, e.team ? h('span', { class: 'badge sm' }, e.team) : who, h('span', {}, describe(e))),
+        mine && undo ? h('button', { type: 'button', class: 'pill undo', onClick: () => undo(e.id) }, '取消') : null);
     }));
 }

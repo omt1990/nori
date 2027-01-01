@@ -1,6 +1,6 @@
-# NORI — セッションの入口
+# 駅ビンゴバトル（旧名 NORI）— セッションの入口
 
-Tokyo On Foot の企画のひとつ。チームで電車に乗り、トランプの数だけ移動して駅ビンゴを埋める遊び。
+Tokyo On Foot の遊びのひとつ（サイトの「遊ぶ」の行き先）。リポジトリ名と URL は NORI のまま。チームで電車に乗り、トランプの数だけ移動して駅ビンゴを埋める遊び。
 **東京メトロラン（`projects/tokyo-metro-run`）とは別のアプリ。**既存のコードは流用しない。
 
 ## 最初に読む
@@ -8,7 +8,8 @@ Tokyo On Foot の企画のひとつ。チームで電車に乗り、トランプ
 | ファイル | 中身 |
 |---|---|
 | `docs/design-v1.md` | 設計の正本（決定事項・記録の持ち方・画面・時間別の設定・ルール） |
-| `docs/screens-v1.md` | 画面仕様（design スキルの型名で書いた4画面） |
+| `docs/screens-v2.md` | 画面仕様（2027-01-01 の作り直し。v1 は前の見た目の記録） |
+| `docs/design-brief.md` | 作り直しの設計（戦略・要件・構造・骨格・表層） |
 | `docs/setup-owner.md` | Firebase 作成・Vercel 接続の手順（2026-10-19 実施済み。作り直すときの記録） |
 | `~/ai-projects/audits/2026-10-13-tokyo-metro-run/AUDIT.md` | 旧アプリの検収。同じ失敗をしないための参照 |
 
@@ -25,7 +26,10 @@ Tokyo On Foot の企画のひとつ。チームで電車に乗り、トランプ
 2. 自分の差分を読み直す：この変更が足した不具合は直す。前からあった不具合は直さず、PR の本文の「別に見つかったこと」に書く。直しは2回まで。
 3. PR の本文は5つの欄で書く：結論（マージしてよいか・条件）／何を変えたか／どこに影響するか／確かめた結果／確かめていないこと。マージはしない（リポジトリの持ち主が押す）。
 
-## 現在地（2026-12-28）
+## 現在地（2027-01-01）
+
+- **2027-01-01 お題の盤と中身**：4時間のお題の盤 3×3 は、真ん中を ★ にしてお題を8件にした（`src/board.js` の missionCount・`src/state.js` の missionGrid。お題が9件の古い部屋は前の数え方のまま）。お題は9件を引かない印（`retired`）にし、7件の文言を直し、m31〜m39 を足した（`src/data/missions.js`。引くのは30件）。`database.rules.json` は変えていない。テストは23件
+- **2027-01-01 画面を作り直した**：名前を「駅ビンゴバトル」に、見た目を Tokyo On Foot（太い線・点の地・水色 #BFE4FF・M PLUS Rounded 1c／Zen Maru Gothic）にそろえた。変えたのは `index.html`・`src/styles.css`・`src/main.js`・`src/ui/`・`public/og.jpg`・`public/favicon.svg`。この時点では、遊びの決まり・お題・データの形・`database.rules.json` は変えていない（お題は上の行で変えた）。実機2台テストは未実施のまま
 
 - 2027-01-01 「PR を出す前に」の3行を足した（文書だけ。動きは変わらない）
 - 2026-12-28 原則の文書（`docs/PRODUCT.md`・`docs/DESIGN.md`・`docs/SECURITY.md`）と、確かめ方のスキルを足した。コードは変えていない
@@ -40,7 +44,7 @@ Tokyo On Foot の企画のひとつ。チームで電車に乗り、トランプ
   1. 駅データ：N02-24 → 都内 647 駅・73 路線（`src/data/stations.json`、`scripts/extract-stations.py`）
   2. 状態計算：`src/state.js`（純関数）＋ `test/` 19 件（`npm test`）
   3. ルール：`database.rules.json` ＋ エミュレータでのルールテスト 11 件（`npm run test:rules`・Java 必要）
-  4. 画面4つ：`src/ui/`。Tokyo On Foot の世界観
+  4. 画面4つ：`src/ui/`（見た目は 2027-01-01 に作り直した）
   5. 同時操作・圏外復帰：エミュレータで確認（同時到着6件・goOffline→到着→goOnline で記録が残る）。**実機2台は未実施**
 - 残り：実機2台での同時操作テスト（設計 §7-5 の最後）
 - お題の id は変えない・消さない（30日以内の古い部屋が参照する）

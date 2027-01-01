@@ -21,13 +21,9 @@ function append(el, children) {
   }
 }
 
-export function dia(cls = '') {
-  return h('span', { class: `dia ${cls}`, 'aria-hidden': 'true' });
-}
-
 export function toast(message, kind = 'ok') {
   const box = document.getElementById('toast');
-  const t = h('div', { class: `toast ${kind === 'err' ? 'err' : ''}` }, dia(kind === 'err' ? '' : 'gold sm'), message);
+  const t = h('div', { class: `toast ${kind === 'err' ? 'err' : ''}` }, message);
   box.append(t);
   setTimeout(() => t.remove(), kind === 'err' ? 4000 : 2200);
 }
@@ -48,17 +44,30 @@ export function useDismiss(el, onClose) {
 
 /** ボトムシート。content(close) が中身を返す。 */
 export function sheet(title, content) {
-  const panel = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' });
+  const panel = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title });
   const back = h('div', { class: 'sheet-back' }, panel);
   let off = () => {};
   const close = () => { off(); back.remove(); };
-  if (title) panel.append(h('h2', {}, dia('gold'), title));
-  append(panel, [content(close)]);
+  panel.append(h('div', { class: 'sheet-head' },
+    h('h2', {}, title),
+    h('button', { type: 'button', class: 'x', 'aria-label': '閉じる', onClick: close }, '×')));
+  panel.append(h('div', { class: 'sheet-body' }, content(close)));
   document.body.append(back);
   off = useDismiss(panel, close);
-  const first = panel.querySelector('button, input');
+  const first = panel.querySelector('.sheet-body button, .sheet-body input') || panel.querySelector('button');
   if (first) first.focus();
   return close;
+}
+
+/** 番号つきの見出しの札。 */
+export function heading(text, no) {
+  return h('h2', {}, no ? h('b', {}, no) : null, text);
+}
+
+/** 部屋の設定の札（時間・盤・お題）。 */
+export function configTags(config) {
+  const hours = Math.round(config.duration / 3600000);
+  return [`${hours}時間`, `駅の盤 ${config.size}×${config.size}`, config.missions ? 'お題あり' : 'お題なし'];
 }
 
 export function fmtClock(ms) {

@@ -1,7 +1,7 @@
 // config + startedAt + events から、盤・得点・ログ・残り時間を計算する純関数。
 // ここは Firebase を知らない。入力は読んだままの値、出力は画面が使う形。
 
-import { bingoCount, freeIndex, toGrid } from './board.js';
+import { bingoCount, cellCount, freeIndex, hasFree, toGrid } from './board.js';
 import { steps } from './cards.js';
 
 export const PHASE = { LOBBY: 'lobby', PLAYING: 'playing', ENDED: 'ended' };
@@ -45,6 +45,10 @@ export function computeState(room, now) {
   const free = freeIndex(size);
   const missionIds = Array.isArray(config.missions) ? config.missions : [];
   const missionSize = config.missionSize || 0;
+  // お題の盤。3×3 は真ん中が ★（お題は8件）。9件ある古い部屋は、前と同じ並び・同じ数え方のまま
+  const missionGrid = missionSize > 0 && hasFree(missionSize) && missionIds.length === cellCount(missionSize)
+    ? toGrid(missionIds, missionSize)
+    : missionIds;
 
   const teams = {};
   for (const name of config.teams) {
@@ -54,7 +58,7 @@ export function computeState(room, now) {
       filled: grid.map((cell, i) => i === free),
       arrivals: [],
       missions: [],
-      missionFilled: missionIds.map(() => false),
+      missionFilled: missionGrid.map((id) => id === null),
       lastCard: null,
     };
   }
@@ -85,7 +89,7 @@ export function computeState(room, now) {
       entry.mission = e.mission;
       // 到着1つにつきお題1つ。まだお題の付いていない到着ならどれでもよい。到着が void されればそのお題も消える
       const arrival = team.arrivals.find((a) => a.id === e.arrive);
-      const mi = missionIds.indexOf(e.mission);
+      const mi = e.mission ? missionGrid.indexOf(e.mission) : -1;
       entry.ok = !!arrival && mi >= 0 && !usedArrivals.has(e.arrive) && !team.missionFilled[mi];
       if (arrival) entry.station = arrival.station;
       if (entry.ok && !entry.voided) {
@@ -140,6 +144,7 @@ export function computeState(room, now) {
     size,
     free,
     missionIds,
+    missionGrid,
     missionSize,
     log,
   };

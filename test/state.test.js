@@ -229,3 +229,26 @@ test('カード：直近の札をチームごとに持つ', () => {
   assert.equal(s.log[3].steps, null);
   assert.equal(s.teams['西'].lastCard, null);
 });
+
+test('お題の盤 3×3 は真ん中が ★（お題は8件）', () => {
+  const start = T0 + 10_000;
+  const ids = ['m01', 'm03', 'm05', 'm07', 'm08', 'm14', 'm22', 'm23'];
+  const config4 = { ...config3, duration: 4 * H, size: 4, board: Array.from({ length: 16 }, (_, i) => `S${i}`), missions: ids, missionSize: 3 };
+  const list = [join('u1', 'a', '東'), join('u2', 'b', '西')];
+  // 左上（m01）と右下（m23）。真ん中の ★ とで斜めがそろう
+  [['S0', 'm01'], ['S1', 'm23']].forEach(([st, m], i) => {
+    list.push(arrive('u1', '東', st, start + i * 10 + 1));
+    const arriveId = `e${String(list.length - 1).padStart(3, '0')}`;
+    list.push({ type: 'mission', uid: 'u1', team: '東', mission: m, arrive: arriveId, at: start + i * 10 + 2 });
+  });
+  const s = computeState(room(config4, start, list), start + 1000);
+  assert.equal(s.missionGrid.length, 9);
+  assert.equal(s.missionGrid[4], null);
+  assert.equal(s.missionGrid[8], 'm23');
+  const east = s.teams['東'];
+  assert.deepEqual(east.missionFilled, [true, false, false, false, true, false, false, false, true]);
+  assert.equal(east.score.missionCount, 2);
+  assert.equal(east.score.missionBingo, 1);
+  assert.equal(east.score.total, 2 * 6);
+  assert.equal(s.teams['西'].score.missionBingo, 0);
+});

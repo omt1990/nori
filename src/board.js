@@ -5,7 +5,7 @@ export const METRO = '東京地下鉄';
 
 const SETTINGS = {
   2: { size: 3, lineCount: 2, missionSize: 0, missionCount: 6 },
-  4: { size: 4, lineCount: 4, missionSize: 3, missionCount: 9 },
+  4: { size: 4, lineCount: 4, missionSize: 3, missionCount: 8 }, // 3×3 の真ん中は ★（2027-01-01）
   8: { size: 5, lineCount: Infinity, missionSize: 4, missionCount: 16 },
 };
 
