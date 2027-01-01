@@ -34,15 +34,18 @@ function stationLabel(name, size) {
 export function boardGrid(state, team, { mini = false, veil = false, onCell = null, fresh = null } = {}) {
   const cls = `board s${state.size} ${mini ? 'mini' : ''}`;
   const bingo = veil ? new Set() : lineCells(team.filled, state.size);
+  // 着いた時刻（切符の印字）。マスが小さい 5×5 と、小さい盤には出さない
+  const at = new Map(!mini && state.size <= 4 ? team.arrivals.map((a) => [a.station, a.at]) : []);
+  const label = (name) => [stationLabel(name, state.size), at.get(name) ? h('small', { class: 'at' }, fmtTime(at.get(name))) : null];
   return h('div', { class: cls, role: mini ? 'img' : null, 'aria-label': mini ? `${team.name}の盤` : null },
     state.grid.map((name, i) => {
       const free = i === state.free;
       const on = team.filled[i] && !veil;
       const classes = `cell ${free ? 'free' : ''} ${on && !free ? 'on' : ''} ${veil ? 'veil' : ''} ${fresh && fresh.has(name) ? 'new' : ''} ${name && name.length >= 5 ? 'long' : ''} ${bingo.has(i) ? 'bingo' : ''}`;
       if (onCell && !free) {
-        return h('button', { type: 'button', class: classes, 'aria-pressed': String(Boolean(on)), 'aria-label': name, onClick: () => onCell(name) }, stationLabel(name, state.size));
+        return h('button', { type: 'button', class: classes, 'aria-pressed': String(Boolean(on)), 'aria-label': name, onClick: () => onCell(name) }, label(name));
       }
-      return h('div', { class: classes }, free && !mini ? '★' : mini ? '' : stationLabel(name, state.size));
+      return h('div', { class: classes }, free && !mini ? '★' : mini ? '' : label(name));
     }));
 }
 
@@ -71,7 +74,7 @@ export function kpis(score) {
     h('dl', { class: 'eq' },
       kpi(score.stationPt, '駅の点'), op('×'), kpi(score.missionPt + 1, 'お題の点＋1'), op('＝'), kpi(score.total, '点')),
     h('dl', { class: 'kpis' },
-      kpi(score.filled, '駅'), kpi(score.stationBingo, 'ビンゴ×3'), kpi(score.missionCount, 'お題'), kpi(score.missionBingo, 'ビンゴ×3')));
+      kpi(score.filled, '駅'), kpi(score.stationBingo, '駅ビンゴ×3'), kpi(score.missionCount, 'お題'), kpi(score.missionBingo, 'お題ビンゴ×3')));
 }
 
 export function renderPlay(ctx, state, me) {
@@ -101,7 +104,7 @@ export function renderPlay(ctx, state, me) {
 
   // お題の文字を押す → どの到着に付けるかを選ぶ（到着1つにつきお題1つ）
   const pickArrival = (missionId) => {
-    if (opens.length === 0) { toast('先に到着'); return; }
+    if (opens.length === 0) { toast('到着してから'); return; }
     sheet(missionText(missionId), (close) => h('div', { class: 'arrivals' },
       opens.map((a) => h('button', {
         type: 'button', class: 'arrival',

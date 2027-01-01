@@ -55,8 +55,12 @@ export function renderJoin(ctx, state) {
     } catch { toast('参加できなかった', 'err'); } finally { draft.busy = false; ctx.render(); }
   };
   return [
-    roomTags(ctx),
-    h('section', { class: 'card' },
+    h('section', { class: 'card ticket' },
+      h('div', { class: 'stub' },
+        h('div', { class: 'pict sm', 'aria-hidden': 'true' },
+          h('b', {}, '7'), h('span', {}, '→'),
+          h('div', {}, Array.from({ length: 9 }, (_, i) => h('i', { class: i % 3 === 1 ? 'on' : '' })))),
+        roomTags(ctx)),
       h('div', { class: 'field' },
         h('label', { class: 'label', for: 'name' }, '名前'),
         h('input', {
