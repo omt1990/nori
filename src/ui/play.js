@@ -5,7 +5,8 @@ import { lineNames, lines, freeIndex } from '../board.js';
 import { openArrivals } from '../state.js';
 import { missionText } from '../data/missions.js';
 import { appendEvent } from '../firebase.js';
-import { h, sheet, toast, heading, fmtClock, fmtTime } from './dom.js';
+import { h, sheet, toast, heading, fmtClock, fmtTime, lineTag } from './dom.js';
+import { codesOf } from '../data/metro.js';
 
 function fail(e) {
   toast(e && e.code === 'PERMISSION_DENIED' ? '記録できなかった' : '通信エラー', 'err');
@@ -33,12 +34,14 @@ function stationLabel(name, size) {
 }
 
 /** 盤。onCell があればマスはボタン。 */
-export function boardGrid(state, team, { mini = false, veil = false, onCell = null, fresh = null } = {}) {
+export function boardGrid(state, team, { mini = false, veil = false, onCell = null, fresh = null, lineNames: ln = null } = {}) {
   const cls = `board s${state.size} ${mini ? 'mini' : ''}`;
   const bingo = veil ? new Set() : lineCells(team.filled, state.size);
   // 着いた時刻（切符の印字）。マスが小さい 5×5 と、小さい盤には出さない
   const at = new Map(!mini && state.size <= 4 ? team.arrivals.map((a) => [a.station, a.at]) : []);
-  const label = (name) => [stationLabel(name, state.size), at.get(name) ? h('small', { class: 'at' }, fmtTime(at.get(name))) : null];
+  // 着く前は駅の番号（この部屋の路線の分）、着いたあとは時刻
+  const codes = (name) => { const c = mini ? [] : codesOf(name, ln).slice(0, 4); return c.length ? h('span', { class: 'codes' }, c.map((x) => h('i', { style: `background:${x.color}` }, x.code))) : null; };
+  const label = (name) => [stationLabel(name, state.size), at.get(name) ? h('small', { class: 'at' }, fmtTime(at.get(name))) : codes(name)];
   return h('div', { class: cls, role: mini ? 'img' : null, 'aria-label': mini ? `${team.name}の盤` : null },
     state.grid.map((name, i) => {
       const free = i === state.free;
@@ -151,7 +154,7 @@ export function renderPlay(ctx, state, me) {
         h('span', { class: 'badge' }, me.team),
         h('span', { class: 'pt' }, team.score.total, h('small', {}, '点')))),
 
-    h('section', { class: 'card' },
+    h('section', { class: 'card k-draw' },
       h('div', { class: 'head' }, heading('札')),
       h('div', { class: 'draw' },
         cardFace(team.lastCard, freshDraw),
@@ -159,22 +162,22 @@ export function renderPlay(ctx, state, me) {
           h('button', { type: 'button', class: moving ? 'big paper' : 'big', onClick: () => recordDraw(draw(), 'app') }, '札を引く'),
           h('button', { type: 'button', class: 'pill wide', onClick: pickHand }, '手元の札を入れる')))),
 
-    h('section', { class: `card ${moving ? 'now' : ''}` },
+    h('section', { class: `card k-board ${moving ? 'now' : ''}` },
       h('div', { class: 'head' }, heading('駅の盤'),
         // 着いた駅が盤にないときの入口（動きは「札を引く」と同じ）
         moving ? h('button', { type: 'button', class: 'pill', onClick: () => recordDraw(draw(), 'app') }, '盤にないので札を引く') : null),
-      h('ul', { class: 'tags' }, lineNames(ctx.data, ctx.room.config.lines).map((n) => h('li', {}, n))),
-      boardGrid(state, team, { onCell: arriveAt, fresh: freshCells })),
+      h('ul', { class: 'tags' }, lineNames(ctx.data, ctx.room.config.lines).map(lineTag)),
+      boardGrid(state, team, { onCell: arriveAt, fresh: freshCells, lineNames: lineNames(ctx.data, ctx.room.config.lines) })),
 
-    hasMissions && h('section', { class: 'card' },
+    hasMissions && h('section', { class: 'card k-mission' },
       h('div', { class: 'head' }, heading('お題')),
       missionList(state, team, opens.length === 0, pickArrival)),
 
-    h('section', { class: 'card' },
+    h('section', { class: 'card k-score' },
       h('div', { class: 'head' }, heading('点')),
       kpis(team.score, scoreOpts(state))),
 
-    others.length > 0 && h('section', { class: 'card' },
+    others.length > 0 && h('section', { class: 'card k-others' },
       h('div', { class: 'head' }, heading('相手')),
       h('div', { class: 'others' },
         others.map((t) => h('div', { class: 'other' },

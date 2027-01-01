@@ -2,7 +2,7 @@
 
 import { appendEvent, startRoom } from '../firebase.js';
 import { lineNames } from '../board.js';
-import { h, toast, heading, configTags, sheet } from './dom.js';
+import { h, toast, heading, configTags, sheet, lineTag } from './dom.js';
 
 const draft = { name: '', team: null, busy: false };
 
@@ -22,7 +22,7 @@ export function roomTags(ctx) {
   const names = lineNames(ctx.data, ctx.room.config.lines);
   return h('ul', { class: 'tags' },
     configTags(ctx.room.config).map((t) => h('li', {}, t)),
-    names.map((n) => h('li', {}, n)));
+    names.map(lineTag));
 }
 
 function shareCard(ctx, state) {

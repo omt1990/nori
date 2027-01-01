@@ -336,3 +336,25 @@ footer { font-size: 12px; line-height: 1.8; color: var(--sub); }
   @keyframes hop { 0%, 100% { transform: none; } 40% { transform: translateY(-8px); } }
   @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
 }
+
+/* ---- 見本：東京メトロの路線の色と駅の番号、にぎやかな色 ---- */
+:root { --bg: #4cc3ff; --theme: #ffd83d; --soft: #fff6c9; --mark: #ff9f43; --dot: rgba(255, 255, 255, 0.55); --sub: #3a3a3a; }
+footer, footer a { color: var(--ink); }
+.tags li { background: var(--paper); border: 2px solid var(--ink); padding: 3px 9px 4px; }
+.ltag { display: inline-flex; align-items: center; gap: 6px; }
+.ltag i, .codes i { font-family: var(--disp); font-style: normal; font-weight: 900; border: 2px solid var(--ink); border-radius: 6px; line-height: 1; }
+.ltag i { min-width: 22px; height: 22px; display: grid; place-items: center; font-size: 13px; }
+.codes { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; margin-top: 2px; }
+.codes i { font-size: 12px; padding: 1px 3px 2px; }
+.k-draw h2 { background: #ff6b5e; }
+.k-board h2 { background: #4cc3ff; }
+.k-mission h2 { background: #6bd672; }
+.k-score h2 { background: #ffd83d; }
+.k-others h2 { background: #c3a8ff; }
+.card.now { background: var(--paper); outline: 4px solid var(--theme); outline-offset: 3px; }
+.cell.on { background: var(--theme); }
+.cell.free { background: #ff6b5e; }
+.mgrid .cell.on { background: #6bd672; }
+.k-board .board .cell { aspect-ratio: auto; min-height: 72px; padding-block: 10px 6px; overflow: visible; }
+.k-board .board.s5 .cell { min-height: 60px; }
+.k-board .board.s5 .codes i { padding: 1px 2px 2px; }
